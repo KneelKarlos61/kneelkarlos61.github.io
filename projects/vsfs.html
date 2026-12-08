@@ -4,20 +4,21 @@
 <meta name="description" content="A C implementation of a read-only VSFS file system consistency inspector: architecture, invariants, tests and limitations.">
 <title>VSFS Inspector | Neil Carlos</title><link rel="stylesheet" href="../styles.css"></head>
 <body>
-<header><nav class="wrap" aria-label="Main navigation"><a class="brand" href="../index.html">Neil Carlos</a><div class="navlinks"><a href="../index.html#projects">Projects</a><a href="../index.html#about">About</a><a href="https://github.com/KneelKarlos61">GitHub</a><a href="mailto:neilcarlos@csus.edu">Contact</a></div></nav></header>
-<main class="wrap article">
-<div class="hero"><p class="kicker">Case study / Operating systems · Fall 2026</p>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><nav class="wrap" aria-label="Main navigation"><a class="brand" href="../index.html"><span class="monogram" aria-hidden="true">NC</span> Neil Carlos</a><div class="navlinks"><a href="../index.html#projects">Projects</a><a href="../index.html#about">About</a><a href="https://github.com/KneelKarlos61">GitHub</a><a href="mailto:neilcarlos@csus.edu">Contact</a></div></nav></header>
+<main id="main" class="wrap article">
+<div class="hero"><p class="eyebrow">Operating systems &nbsp; / &nbsp; Fall 2026</p>
 <h1>File System Consistency Inspector</h1>
-<p class="lead">Reconciling file system metadata against what is actually referenced on disk, without modifying the disk image.</p>
-<ul class="tags"><li>C11</li><li>Binary parsing</li><li>Recursive traversal</li><li>Data integrity</li><li>ASan / UBSan</li></ul><p><a href="https://github.com/KneelKarlos61/vsfs-inspector">Browse source code and README on GitHub</a> · <a href="https://github.com/KneelKarlos61/vsfs-inspector/blob/main/evidence/verification.txt">Read verification log</a></p></div>
-<section><h2>01. Problem and scope</h2>
-<p>For security and forensic work, understanding the raw structures beneath file-system abstractions helps distinguish inconsistent storage metadata from a valid file system. This educational inspector is not a forensic imaging suite, but it demonstrates that kind of reasoning.</p>
-<p>A directory entry, an inode and a block allocation bitmap describe different pieces of the same file system. If a crash interrupts an operation that updates multiple blocks, those pieces can disagree. For example, a block can be marked as allocated even though no inode claims it. An inspector needs to compare those independent structures rather than assume that any single one is correct.</p>
-<p>I completed <code>statimg</code>, a C command-line tool for a small Very Simple File System (VSFS). It reads a binary disk image, lists reachable files and directories, validates metadata and reports whether the image is clean or corrupt. It deliberately does not repair the image.</p>
-<div class="panel"><h3>My implementation versus provided code</h3><p>The instructor provided the disk format and structure definitions in <code>vsfs.h</code>, the Makefile, test images, state structure, block and bitmap helpers, and main program orchestration. My work was implementing the inspection logic in <code>statimg.c</code>:</p>
+<p class="lead">A read-only tool for finding inconsistencies in a raw disk image.</p>
+<ul class="tags"><li>C11</li><li>Binary parsing</li><li>Recursive traversal</li><li>Data integrity</li><li>ASan / UBSan</li></ul><p class="article-links"><a href="https://github.com/KneelKarlos61/vsfs-inspector">Source code and README ↗</a><a href="https://github.com/KneelKarlos61/vsfs-inspector/blob/main/evidence/verification.txt">Test log ↗</a></p></div>
+<section><h2>Problem and scope</h2>
+<p>I completed this project in my Operating Systems course. It gave me a closer look at how file systems store information, something I want to understand better as I move toward cybersecurity.</p>
+<p>A directory entry, an inode, and an allocation bitmap each tell us something different about a file system. If a crash interrupts a write, those structures can disagree. For example, the bitmap might mark a block as allocated even though no inode claims it. The inspector checks these structures against each other.</p>
+<p>The resulting program, <code>statimg</code>, reads a binary image of a Very Simple File System (VSFS). It lists reachable files and directories and reports whether the image is clean or corrupt. The program is read-only: finding corruption and repairing it are separate problems.</p>
+<div class="panel"><h3>What I worked on</h3><p>The instructor provided the disk format and structure definitions in <code>vsfs.h</code>, the Makefile, test images, state structure, block and bitmap helpers, and main program orchestration. My work was implementing the inspection logic in <code>statimg.c</code>:</p>
 <ul><li><code>validate_superblock</code>: reject incompatible image geometry.</li><li><code>check_block_ptr</code> and <code>print_inode_blocks</code>: validate and display direct/indirect block references.</li><li><code>walk_dir</code>: traverse directories and count references to inodes.</li><li><code>check_all_inodes_and_blocks</code>: compare allocation, ownership and reference counts.</li></ul></div>
 </section>
-<section><h2>02. Architecture and design decisions</h2>
+<section><h2>How the inspector works</h2>
 <figure><div class="layout" role="img" aria-label="VSFS: block 0 superblock; block 1 inode bitmap; block 2 data bitmap; blocks 3 through 6 inode table; blocks 7 through 63 data region."><div><b>0</b>Superblock</div><div><b>1</b>Inode bitmap</div><div><b>2</b>Data bitmap</div><div><b>3–6</b>Inode table</div><div><b>7–63</b>Data region</div></div><figcaption>On-disk geometry: 64 blocks × 1,024 bytes; 64 inodes. Regions are not drawn to scale.</figcaption></figure>
 <figure><div class="flow"><div class="node"><b>1. Load and validate</b>Open read-only. Validate fixed geometry; load bitmaps and inode table.</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>2. Walk directories</b>Collect inode references, identify dangling entries, guard against cycles.</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>3. Cross-check</b>Scan inodes and pointers; compare reference counts; detect leaks.</div></div><figcaption>Three phases. The first is provided orchestration around my superblock validation; the latter two contain the core inspection logic.</figcaption></figure>
 <h3>Why separate directory traversal and block ownership?</h3>
@@ -32,7 +33,7 @@
     ctx-&gt;errors++;
     return;
 }</code></pre>
-<p>This code excerpt is from my original <code>check_block_ptr</code> implementation. The arrays are small enough for direct indexing because the exercise has fixed geometry. A general-purpose checker would need a scalable accounting strategy rather than assume a tiny volume.</p>
+<p>This is part of my <code>check_block_ptr</code> implementation. The fixed 64-block layout makes simple arrays an appropriate choice here. On a much larger file system, that same approach would require more memory.</p>
 <h3>Direct and indirect blocks</h3>
 <p>Eight direct pointers cover the first 8 KiB. Beyond that, the implementation reads a single-indirect block holding up to 256 pointers. The clean image has a 10 KiB file owned by inode 3: eight direct payload blocks, two indirect payload blocks, and one indirect pointer block.</p>
 <pre><code>inode 3  /docs/big.bin  (10,240 bytes)
@@ -41,10 +42,11 @@
                     ├─ 19  (payload)
                     └─ 20  (payload)</code></pre>
 </section>
-<section><h2>03. Verification and edge cases</h2>
-<p>I tested with the instructor-provided clean and intentionally corrupted disk images. On December 8, 2026, I rebuilt the original submitted C source using the instructor's Makefile and GCC 14.2.0. An additional Python verification harness prepared with AI assistance checks all eight fixtures, compares exact error messages and exit codes, and verifies that SHA-256 hashes remain unchanged before and after inspection. All eight cases passed. A separate AddressSanitizer and UndefinedBehaviorSanitizer build passed all eight with no diagnostics. Leak detection was disabled because the environment does not support LeakSanitizer. During coursework, the clean-image Valgrind run reported no leaks; Valgrind was not available for this rerun.</p>
+<section><h2>Testing and edge cases</h2>
+<p>The instructor supplied eight disk images, including one clean image and seven with known corruption. During portfolio preparation, the original C source was rebuilt on December 8, 2026 using GCC 14.2.0 and the supplied Makefile. A supplemental Python harness checked the exact diagnostics and exit codes and confirmed that every image had the same SHA-256 hash before and after testing. All eight cases passed.</p>
+<p>A second run used AddressSanitizer and UndefinedBehaviorSanitizer. Both completed without diagnostics across the eight images; leak detection was disabled because LeakSanitizer was unsupported in that environment. My earlier coursework Valgrind run reported no leaks on the clean image, but Valgrind was not available for this rerun.</p>
 <h3>Edge case: cyclic directory reference</h3>
-<p>Directory traversal must account for both ordinary entries and the special entries <code>.</code> and <code>..</code>. Those special entries contribute to reference counts but cannot be treated as new directories to explore. A corrupted non-special entry can also point back to a directory already visited. I used a directory-visited array to detect that condition rather than recurse forever.</p>
+<p>One important case was a directory entry that points back to an inode we already visited. Special entries like <code>.</code> and <code>..</code> still count as references, but we should not recurse through them. For other directory entries, I check a visited-directory array before recursing.</p>
 <pre><code>if (ino-&gt;type == VSFS_DIR) {
     if (ctx-&gt;visited_dir[target]) {
         printf("ERROR dir_cycle path=%s inode=%u\n",
@@ -77,10 +79,10 @@ STATUS clean</code></pre><figcaption>Clean-image output from the verified Decemb
 <figure><pre><code>ERROR leaked_block block=25
 STATUS corrupt errors=1</code></pre><figcaption>Diagnostic excerpt from the supplied leaked-block case: the data bitmap claims block 25, but no allocated inode references it.</figcaption></figure>
 </section>
-<section><h2>04. Limitations and improvements</h2>
+<section><h2>What I would improve</h2>
 <p>This is an educational read-only inspector, not a production repair utility. The format uses fixed-size structures and a small, little-endian image. Directory traversal uses direct blocks; the implementation skips failed reads of directory and indirect blocks without its own distinct corruption diagnostic. I would add tests for truncated images, invalid inode types, malformed directory names and indirect directories, and report failed reads explicitly. The supplementary test harness now performs the image hash comparison; I would extend those tests to malformed and truncated images.</p>
-<p>The key lesson was that consistency cannot be established by looking at only one piece of file-system metadata. Separate observations need to be reconciled, and the order of the checks matters.</p></section>
-<p class="note">The submitted C implementation and instructor-provided files are unchanged. The supplementary test harness, verification log, README, and portfolio documentation were prepared with AI assistance.</p>
+<p>What I took away from this project was that a file system can look fine in one structure and still be corrupt when compared against another. The order of traversal and validation matters.</p></section>
+<p class="note">Project attribution: My submitted C implementation and the instructor-provided files are unchanged. Supplemental testing and portfolio documentation were prepared with AI assistance.</p>
 <p><a href="../index.html#projects">Return to selected projects</a></p>
-</main><footer><div class="wrap">Neil Carlos · Engineering portfolio</div></footer>
+</main><footer><div class="wrap footer-row"><span>Neil Carlos</span><span>Engineering portfolio</span></div></footer>
 </body></html>

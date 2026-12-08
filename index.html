@@ -1,30 +1,86 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Neil Carlos — cybersecurity, network engineering and systems programming portfolio.">
-<title>Neil Carlos | Engineering Portfolio</title><link rel="stylesheet" href="styles.css"></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Neil Carlos — Sacramento State computer science student interested in cybersecurity, networking, and Linux systems.">
+  <title>Neil Carlos | Cybersecurity &amp; Networking</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
 <body>
-<header><nav class="wrap" aria-label="Main navigation"><a class="brand" href="index.html">Neil Carlos</a><div class="navlinks"><a href="#projects">Projects</a><a href="#about">About</a><a href="https://github.com/KneelKarlos61">GitHub</a><a href="mailto:neilcarlos@csus.edu">Contact</a></div></nav></header>
-<main class="wrap">
-<div class="hero">
-<p class="kicker">Sacramento State · Computer Science</p>
-<h1>Cybersecurity &amp; Network Engineering.</h1>
-<p class="lead">I'm Neil Carlos, a computer science student at Sacramento State working toward cybersecurity and network engineering. My background in operating systems, C, Linux, network protocols, and application security helps me understand how infrastructure works and how to protect it.</p>
-<ul class="tags" aria-label="Technical interests"><li>Cybersecurity</li><li>Networking</li><li>Linux</li><li>C</li><li>Operating systems</li><li>Python</li></ul>
-</div>
-<section id="projects" aria-labelledby="projects-heading">
-<h2 id="projects-heading">Selected engineering work</h2>
-<article class="panel project">
-<div><p class="kicker">01 / Operating systems · C</p><h3>File System Consistency Inspector</h3>
-<p>A read-only command-line inspector for a 64 KiB VSFS disk image. It reconstructs directory paths, checks block ownership and allocation maps, and detects inconsistencies without changing the image.</p>
-<p>Security relevance: a read-only approach to investigating inconsistent file-system metadata, with bounded pointer validation and evidence-driven diagnostics.</p>
-<a class="button" href="projects/vsfs.html">Read the engineering case study</a> <a class="repo-link" href="https://github.com/KneelKarlos61/vsfs-inspector">View source on GitHub</a></div>
-<div class="factbox"><p><b>64 KiB</b> Raw disk image</p><p><b>8/8</b> Disk-image tests passed</p><p><b>Read-only</b> No modification of on-disk data</p></div>
-</article>
-</section>
-<section id="about"><h2>About me</h2><div class="panel"><p>I study computer science at Sacramento State and bring years of restaurant management experience to engineering teamwork, communication, and problem solving. I'm interested in the intersection of systems programming and security: understanding how a system behaves, what can go wrong, and how to verify that it works.</p>
-<p>I work with Linux, C, Python, and web application backends. I'm building toward roles in security operations, network administration, and infrastructure security.</p></div></section>
-<section id="contact"><h2>Contact</h2><p><a href="mailto:neilcarlos@csus.edu">Email me</a> · <a href="https://github.com/KneelKarlos61">GitHub profile</a></p></section>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <nav class="wrap" aria-label="Main navigation">
+    <a class="brand" href="index.html"><span class="monogram" aria-hidden="true">NC</span> Neil Carlos</a>
+    <div class="navlinks">
+      <a href="#projects">Projects</a>
+      <a href="#about">About</a>
+      <a href="https://github.com/KneelKarlos61">GitHub</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </nav>
+</header>
+<main id="main" class="wrap">
+  <div class="hero home-hero">
+    <div>
+      <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Sacramento State &nbsp; / &nbsp; Computer Science</p>
+      <h1>Neil Carlos</h1>
+      <p class="subtitle">Cybersecurity &amp; Networking</p>
+      <p class="lead">I'm a computer science student at Sacramento State, working toward a career in network administration and cybersecurity. I want to understand how systems work, how they fail, and how to secure them.</p>
+      <div class="hero-links">
+        <a class="button" href="#projects">View my work <span aria-hidden="true">↓</span></a>
+        <a class="text-link" href="mailto:neilcarlos@csus.edu">Get in touch <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <aside class="profile-note" aria-label="Current focus">
+      <p class="eyebrow">Technical interests</p>
+      <p class="focus-title">Networks, Linux &amp; security</p>
+      <p>Network protocols and infrastructure<br>Linux and operating systems<br>Application and information security</p>
+    </aside>
+  </div>
+
+  <section id="projects" class="home-section" aria-labelledby="projects-heading">
+    <div class="section-heading"><h2 id="projects-heading">Projects</h2><span>Selected work</span></div>
+    <article class="project">
+      <div class="project-copy">
+        <p class="eyebrow">Operating systems &nbsp; / &nbsp; Fall 2026</p>
+        <h3>File System Consistency Inspector</h3>
+        <p>A command-line tool written in C that reads a raw disk image, reconstructs file paths, and detects corrupt file-system metadata without modifying the image.</p>
+        <p>I worked on directory traversal, inode references, block ownership, and detecting inconsistencies. All eight supplied disk-image tests passed.</p>
+        <p class="project-links"><a href="projects/vsfs.html">Read the case study <span aria-hidden="true">↗</span></a><a href="https://github.com/KneelKarlos61/vsfs-inspector">Source code <span aria-hidden="true">↗</span></a></p>
+      </div>
+      <figure class="terminal-preview">
+        <div class="terminal-label"><span>statimg</span><span>VSFS / C</span></div>
+        <pre><code><span class="terminal-prompt">$</span> ./statimg test_imgs/leak_block.img
+
+ERROR leaked_block block=25
+STATUS corrupt errors=1</code></pre>
+        <figcaption>Excerpt from a verified corruption test.</figcaption>
+      </figure>
+    </article>
+  </section>
+
+  <section id="about" class="home-section" aria-labelledby="about-heading">
+    <div class="section-heading"><h2 id="about-heading">About</h2><span>Background</span></div>
+    <div class="about-grid">
+      <div>
+        <p>I spent years in restaurant management before pursuing computer science. Working in restaurants taught me to stay organized under pressure, communicate clearly, and solve problems as they come up.</p>
+        <p>I'm bringing that experience into IT. I'm particularly interested in network troubleshooting, Linux administration, and security operations. This portfolio is where I document what I've built and what I've learned along the way.</p>
+      </div>
+      <div class="education">
+        <h3>Education</h3>
+        <p><strong>Sacramento State</strong><br><span>Computer Science studies</span></p>
+        <p><strong>Folsom Lake College</strong><br><span>A.S. in Computer Programming<br>A.S. in Math &amp; Science · 2024</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="home-section contact-section" aria-labelledby="contact-heading">
+    <div class="section-heading"><h2 id="contact-heading">Contact</h2></div>
+    <p>I'm interested in entry-level opportunities in networking, IT infrastructure, and cybersecurity.</p>
+    <p class="contact-links"><a href="mailto:neilcarlos@csus.edu">neilcarlos@csus.edu</a><a href="https://github.com/KneelKarlos61">GitHub <span aria-hidden="true">↗</span></a></p>
+  </section>
 </main>
-<footer><div class="wrap">Neil Carlos · Engineering portfolio</div></footer>
-</body></html>
+<footer><div class="wrap footer-row"><span>Neil Carlos</span><span>Engineering portfolio</span></div></footer>
+</body>
+</html>
